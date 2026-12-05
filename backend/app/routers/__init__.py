@@ -1,6 +1,7 @@
-"""业务路由汇总：所有模块共用一套资源路由，由领域服务完成分派。"""
+"""业务路由汇总：专用补正工作台路由在前，通用模块资源路由在后。"""
 from __future__ import annotations
 
-from app.routers import resource
+from app.routers import rectify, resource
 
-ROUTERS = [resource]
+# rectify 含固定前缀 /api/rectify，必须排在通配 /api/{module} 之前注册。
+ROUTERS = [rectify, resource]

@@ -71,6 +71,35 @@ npm run dev
 | 批量审核 | `batch` | 批量审核 | 批次编号、合同数量、审核进度 |
 | 审核报告 | `report` | 审核报告 | 报告编号、合同编号、风险汇总 |
 
+## 补正工作台（rectify）
+
+缺失条款按「风险理由 + 责任主体」定位到可补正义务，形成各合同的补正对象，
+支撑经办人从审核报告勾选合同/义务、签发补正通知的完整流程。前端入口在侧栏
+「补正工作台」（路由 `/rectify`），后端为独立服务 `app/services/rectify.py`
+与路由 `app/routers/rectify.py`（固定前缀 `/api/rectify`，先于通用
+`/api/{module}` 注册）。
+
+核心规则：
+
+- **筛选定位**：按合同编号、模板义务编号、责任主体、义务编号筛选补正对象；
+  按责任主体（如乙方）筛选时其他主体义务不会混入。
+- **附件与补齐分开**：附件提交后为「待审批」，目标仍显示需办及审批原因；
+  获批后转为「已确认补齐」，该义务不再发通知，驳回则回到需办。
+- **待签发清单**：勾选义务组成补正申请，确认范围后进入待签发；范围变化可重开，
+  重开时保留各责任主体原有的选择及原因。
+- **逐项核实与去重**：签发时逐项核实资格，已补齐、未选事项不发通知；同一补正
+  对象至多一张通知，整批重送或范围重开都不会重复发出，另一项仍可沿原选择办理。
+- **凭据留痕与回查**：通知保留签发当时的义务编号、模板义务与原证据；
+  可从审核报告（`/api/rectify/reports/{报告编号}`）核对所选合同、义务、曾查证据
+  及每项是已签发还是已补齐未发。
+
+主要接口：`GET /api/rectify/targets`、
+`POST /api/rectify/targets/{id}/attachments|approve|reject`、
+`GET/POST /api/rectify/applications`、
+`POST /api/rectify/applications/{id}/confirm|reopen|issue`、
+`GET /api/rectify/notices`、`GET /api/rectify/reports/{报告编号}`。
+端到端验收脚本见 `dev-scripts/verify_rectify.py`（需先在 8000 端口起后端）。
+
 ## 约定
 
 - 全部模块共享`frontend/src/views/WorkbenchView.vue|tsx`和一套资源路由。
